@@ -117,3 +117,9 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .datef input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;-webkit-appearance:none;appearance:none;font-size:16px;cursor:pointer}
 .datef input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .datef:focus-within{outline:3px solid var(--rose);outline-offset:2px}
+/* 横に揺れないように：上下スクロールだけにする（写真の横めくりは残す） */
+html,body{overflow:hidden;overscroll-behavior:none;width:100%;max-width:100vw;touch-action:manipulation}
+#app{overflow-x:hidden;overscroll-behavior-x:none;overscroll-behavior-y:contain;width:100%;max-width:100vw}
+#app>*{max-width:100%}
+.view{overflow-x:clip}
+.gal{overscroll-behavior-x:contain}
