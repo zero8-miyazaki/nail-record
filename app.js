@@ -291,7 +291,7 @@ function sheet(title, body, okLabel, onOk, danger) {
   return o;
 }
 function helperSheet(h) {
-  sheet(h ? 'ヘルパー情報を編集' : 'ヘルパーを追加', `<label class="f" for="hn">氏名</label><input class="inp" id="hn" placeholder="例：佐藤 花子" value="${esc(h?.name || '')}"><label class="f" for="hk">ふりがな（任意・名前順に使います）</label><input class="inp" id="hk" placeholder="例：さとう はなこ" value="${esc(h?.kana || '')}"><label class="f" for="ha">所属</label><select class="inp" id="ha"><option value="">選択してください</option>${AFF.map(a => `<option${h?.aff === a ? ' selected' : ''}>${a}</option>`).join('')}</select>${h ? '<button class="danger" data-a="delHelper" style="margin-top:14px">このヘルパーを削除</button>' : ''}`, h ? '変更する' : '追加する', async o => {
+  const o = sheet(h ? 'ヘルパー情報を編集' : 'ヘルパーを追加', `<label class="f" for="hn">氏名</label><input class="inp" id="hn" placeholder="例：佐藤 花子" value="${esc(h?.name || '')}"><label class="f" for="hk">ふりがな（任意・名前順に使います）</label><input class="inp" id="hk" placeholder="例：さとう はなこ" value="${esc(h?.kana || '')}"><label class="f" for="ha">所属</label><select class="inp" id="ha"><option value="">選択してください</option>${AFF.map(a => `<option${h?.aff === a ? ' selected' : ''}>${a}</option>`).join('')}</select>${h ? '<button class="danger" data-a="delHelper" style="margin-top:14px">このヘルパーを削除</button>' : ''}`, h ? '変更する' : '追加する', async o => {
     const name = o.querySelector('#hn').value.trim(), kana = o.querySelector('#hk').value.trim(), aff = o.querySelector('#ha').value, e = o.querySelector('#serr');
     if (!name) { e.textContent = '氏名を入力してください。'; return false; }
     if (!aff) { e.textContent = '所属を選んでください。'; return false; }
@@ -299,6 +299,30 @@ function helperSheet(h) {
     const { error } = await (h ? sb.from('nail_helpers').update({ name, kana, aff }).eq('id', h.id) : sb.from('nail_helpers').insert({ name, kana, aff }));
     if (error) throw error;
     await refresh(true); toast(h ? '変更しました' : name + 'さんを追加しました');
+  });
+  autoKana(o.querySelector('#hn'), o.querySelector('#hk'));
+}
+/* 氏名を入力したときの読み（変換前のひらがな）を、ふりがな欄に自動で入れる */
+function autoKana(nameEl, kanaEl) {
+  if (!nameEl || !kanaEl) return;
+  const KANA = /^[ぁ-ゖァ-ヺー・\s　]+$/;
+  const toHira = t => t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  let manual = !!kanaEl.value, parts = [], cur = '', composing = false;
+  const put = () => { if (!manual) kanaEl.value = parts.map(p => p.k).join('').replace(/[\s　]+/g, ' ').trim(); };
+  const add = k => { parts.push({ k, end: nameEl.value.length }); put(); };
+  kanaEl.addEventListener('input', () => { manual = kanaEl.value !== ''; if (!manual) parts = []; });
+  nameEl.addEventListener('compositionstart', () => { composing = true; cur = ''; });
+  nameEl.addEventListener('compositionupdate', e => { if (e.data && KANA.test(e.data)) cur = toHira(e.data); });
+  nameEl.addEventListener('compositionend', e => { composing = false; const d = e.data || ''; if (KANA.test(d)) cur = toHira(d); const k = cur; cur = ''; if (k) setTimeout(() => add(k), 0); });
+  nameEl.addEventListener('input', e => {
+    const len = nameEl.value.length;
+    if (!nameEl.value.trim()) { parts = []; put(); return; }
+    if (composing || e.isComposing) return;
+    if (e.inputType && e.inputType.startsWith('delete')) { parts = parts.filter(p => p.end <= len); put(); return; }
+    if (e.inputType === 'insertText' && e.data) {
+      if (/^[\s　]+$/.test(e.data)) add(' ');
+      else if (KANA.test(e.data)) add(toHira(e.data));
+    }
   });
 }
 async function membersSheet() {
