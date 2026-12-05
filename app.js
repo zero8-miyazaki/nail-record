@@ -12,6 +12,8 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d
 const okDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 const md = s => { if (!okDate(s)) return ''; const [y, m, d] = s.split('-').map(Number); return (y !== new Date().getFullYear() ? y + '年' : '') + m + '月' + d + '日'; };
 const full = s => { if (!okDate(s)) return ''; const [y, m, d] = s.split('-').map(Number); return `${y}年${m}月${d}日（${'日月火水木金土'[new Date(y, m - 1, d).getDay()]}）`; };
+const dateField = id => `<div class="datef"><span class="datev" id="${id}-v"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="${id}"></div>`;
+const syncDate = id => { const i = document.getElementById(id), v = document.getElementById(id + '-v'); if (i && v) v.textContent = okDate(i.value) ? full(i.value) : '日付を選んでください'; };
 const yen = n => '¥' + Math.round(+n || 0).toLocaleString('ja-JP');
 const AFF = ['千葉中央', 'ちはら台', 'グループホーム', '就労', '相談支援'];
 const chip = a => { const i = AFF.indexOf(a); return i < 0 ? '' : `<span class="chip a${i}">${esc(a)}</span>`; };
@@ -202,12 +204,12 @@ function renderForm() {
   const f = st.form, h = helper(f.hid); if (!h) return go('list');
   if (!document.getElementById('fdate')) {
     app.innerHTML = `<div class="view">${bar('cancel', f.id ? '記録を編集' : '新しい記録')}<h3 class="sec" style="font-size:20px">${esc(h.name)}</h3>
-    <label class="f" for="fdate">施術日</label><input class="inp" type="date" id="fdate">
+    <label class="f" for="fdate">施術日</label>${dateField('fdate')}
     <label class="f">デザイン写真</label><div class="grid" id="tiles"></div><p class="hint">カメラで撮影、または写真フォルダから複数枚選べます。</p>
     <label class="f" for="fmemo">次回に向けたメモ</label><textarea class="inp" id="fmemo" placeholder="例：次回はもう少し明るめの色"></textarea>
     <p class="err" id="ferr" role="alert"></p>${f.id ? '<button class="danger" data-a="delRec">この記録を削除</button>' : ''}</div>
     <div class="foot"><div><button class="btn" data-a="save" id="fsave">保存する</button></div></div>`;
-    const d = document.getElementById('fdate'), m = document.getElementById('fmemo'); d.value = f.date; m.value = f.memo; d.onchange = () => f.date = d.value; m.oninput = () => f.memo = m.value;
+    const d = document.getElementById('fdate'), m = document.getElementById('fmemo'); d.value = f.date; m.value = f.memo; syncDate('fdate'); d.oninput = d.onchange = () => { f.date = d.value; syncDate('fdate'); }; m.oninput = () => f.memo = m.value;
   }
   document.getElementById('tiles').innerHTML = photoGrid(f.pics, 'rm', 'fpick');
   bindPick('fpick', f.pics, renderForm);
@@ -244,7 +246,7 @@ function renderBuyForm() {
   const f = st.form;
   if (!document.getElementById('bat')) {
     app.innerHTML = `<div class="view">${bar('toBuy', f.id ? '購入を編集' : '商材の購入')}
-    <label class="f" for="bat">購入日</label><input class="inp" type="date" id="bat">
+    <label class="f" for="bat">購入日</label>${dateField('bat')}
     <label class="f" for="bitem">購入内容</label><textarea class="inp" id="bitem" style="min-height:96px" placeholder="例：ベースジェル 2本、トップジェル 2本"></textarea>
     <label class="f" for="bamt">金額（税込）</label><div class="yen"><span>¥</span><input class="inp" id="bamt" inputmode="numeric" autocomplete="off" placeholder="0"></div>
     <label class="f" for="bshop">購入先（任意）</label><input class="inp" id="bshop" placeholder="例：ネイル用品店、通販">
@@ -252,7 +254,7 @@ function renderBuyForm() {
     <p class="err" id="berr" role="alert"></p>${f.id ? '<button class="danger" data-a="delBuy">この購入を削除</button>' : ''}</div>
     <div class="foot"><div><button class="btn" data-a="saveBuy" id="bsave">保存する</button></div></div>`;
     const g = id => document.getElementById(id);
-    g('bat').value = f.date; g('bitem').value = f.item; g('bamt').value = f.amount === '' ? '' : Number(f.amount).toLocaleString('ja-JP'); g('bshop').value = f.shop;
+    g('bat').value = f.date; syncDate('bat'); g('bat').oninput = g('bat').onchange = () => syncDate('bat'); g('bitem').value = f.item; g('bamt').value = f.amount === '' ? '' : Number(f.amount).toLocaleString('ja-JP'); g('bshop').value = f.shop;
     g('bamt').onblur = () => { const n = parseAmt(g('bamt').value); if (n !== null) g('bamt').value = n.toLocaleString('ja-JP'); };
   }
   document.getElementById('btiles').innerHTML = photoGrid(f.pics, 'brm', 'bpick');
